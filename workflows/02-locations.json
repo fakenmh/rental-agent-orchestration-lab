@@ -1,0 +1,46 @@
+{
+  "name": "Rental demo / locations",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "workflow-input",
+      "name": "Workflow Input",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rentalTool = function rentalTool(action, input) {\n  const fail = (code) => ({ok:false, code});\n  const success = (data) => ({ok:true, ...data});\n  const venues = [\n    {id:'city-demo', name:'Central demo', city:'Cidade Exemplo'},\n    {id:'airport-demo', name:'Airport demo', city:'Cidade Exemplo'},\n  ];\n  const options = [\n    {id:'eco-basic', group:'Economy', coverage:'Basic', dailyCents:12000},\n    {id:'eco-plus', group:'Economy', coverage:'Plus', dailyCents:16000},\n    {id:'family-basic', group:'Family', coverage:'Basic', dailyCents:20000},\n  ];\n  const id = (value) => typeof value === 'string' && /^[a-z0-9-]{1,40}$/.test(value);\n  const parsePeriod = ({pickup, dropoff} = {}) => {\n    if (typeof pickup !== 'string' || typeof dropoff !== 'string' ||\n        !/^\\d{4}-\\d{2}-\\d{2}T\\d\\d:\\d\\d:\\d\\dZ$/.test(pickup) ||\n        !/^\\d{4}-\\d{2}-\\d{2}T\\d\\d:\\d\\d:\\d\\dZ$/.test(dropoff)) return null;\n    const a = Date.parse(pickup), b = Date.parse(dropoff);\n    if (!Number.isFinite(a) || !Number.isFinite(b) || a >= b) return null;\n    if (new Date(a).toISOString().replace('.000Z','Z') !== pickup ||\n        new Date(b).toISOString().replace('.000Z','Z') !== dropoff) return null;\n    const days = Math.ceil((b-a)/86400000);\n    if (days > 30) return null;\n    return {pickup, dropoff, days};\n  };\n  if (!input || typeof input !== 'object' || Array.isArray(input)) return fail('INVALID_INPUT');\n  const period = parsePeriod(input);\n  const venue = venues.find(v=>v.id===input.locationId);\n  const option = options.find(o=>o.id===input.offerId);\n  const quote = () => {\n    if (!period || !venue || !option) return null;\n    return {locationId:venue.id, offerId:option.id, ...period,\n      amountCents:period.days*option.dailyCents,currency:'BRL', simulation:true};\n  };\n  const preId = () => id(input.requestId) ? 'demo-'+input.requestId : null;\n  switch(action) {\n    case 'period': return period ? success({period}) : fail('INVALID_PERIOD');\n    case 'locations':\n      if(!period) return fail('INVALID_PERIOD');\n      return success({locations:venues.filter(v=>v.city===input.city)});\n    case 'offers':\n      if(!period || !venue) return fail('INVALID_SEARCH');\n      return success({offers:options.map(o=>({...o, amountCents:o.dailyCents*period.days, currency:'BRL'})),simulation:true});\n    case 'checkout': {\n      const q=quote();\n      if(!q) return fail('INVALID_OFFER');\n      return success({quote:q,requiresConfirmation:true});\n    }\n    case 'pre-reservation': {\n      const q=quote(), reservationId=preId();\n      if(!q || !reservationId) return fail('INVALID_REQUEST');\n      if(input.confirmed!==true) return fail('CONFIRMATION_REQUIRED');\n      // Deterministic mock receipt, not durable idempotency or a provider write.\n      return success({reservationId, quote:q, status:'SIMULATED_PRE_RESERVATION'});\n    }\n    case 'payment': {\n      if(!id(input.requestId) || input.reservationId!==preId()) return fail('INVALID_REFERENCE');\n      if(input.confirmed!==true) return fail('CONFIRMATION_REQUIRED');\n      return success({paymentRef:'fixture-'+input.requestId,status:'SIMULATED_ONLY',externalWrite:false});\n    }\n    case 'status':\n      if(!id(input.requestId) || input.reservationId!==preId()) return fail('INVALID_REFERENCE');\n      return success({reservationId:preId(), status:'SIMULATED_PRE_RESERVATION',authoritative:false});\n    default:return fail('UNKNOWN_ACTION');\n  }\n};\nreturn $input.all().map(item => ({json:rentalTool(\"locations\",item.json.input ?? item.json)}));"
+      },
+      "id": "run-mock-tool",
+      "name": "Run mock tool",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Workflow Input": {
+      "main": [
+        [
+          {
+            "node": "Run mock tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
