@@ -1,0 +1,102 @@
+{
+  "name": "Rental demo / router",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "demo-manual-trigger",
+      "name": "Demo Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Change this synthetic request to exercise another route.\nreturn [{json:{action:'period',input:{pickup:'2030-05-01T10:00:00Z',dropoff:'2030-05-03T10:00:00Z'}}}];"
+      },
+      "id": "select-demo-request",
+      "name": "Select demo request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const map = {\n  \"period\": \"REPLACE_PERIOD\",\n  \"locations\": \"REPLACE_LOCATIONS\",\n  \"offers\": \"REPLACE_OFFERS\",\n  \"checkout\": \"REPLACE_CHECKOUT\",\n  \"pre-reservation\": \"REPLACE_PRE_RESERVATION\",\n  \"payment\": \"REPLACE_PAYMENT\",\n  \"status\": \"REPLACE_STATUS\"\n};\nconst route = function route(event, map) {\n  if (!event || typeof event !== 'object' || Array.isArray(event)) throw Error('INVALID_EVENT');\n  if (typeof event.action !== 'string' || !Object.hasOwn(map,event.action)) throw Error('UNKNOWN_ACTION');\n  if (!event.input || typeof event.input !== 'object' || Array.isArray(event.input)) throw Error('INVALID_INPUT');\n  const workflowId = map[event.action];\n  if (!workflowId || workflowId.startsWith('REPLACE_')) throw Error('CONFIGURE_WORKFLOW_IDS_FIRST');\n  return {action:event.action, workflowId, input:event.input};\n};\nreturn $input.all().map(item => ({json: route(item.json,map)}));"
+      },
+      "id": "route-action",
+      "name": "Route action",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $json.workflowId }}",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "call-linked-tool",
+      "name": "Call linked tool",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Demo Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Select demo request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select demo request": {
+      "main": [
+        [
+          {
+            "node": "Route action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route action": {
+      "main": [
+        [
+          {
+            "node": "Call linked tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
