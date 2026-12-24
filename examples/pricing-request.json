@@ -1,0 +1,8 @@
+{
+  "pickup": "2027-01-10T10:00:00Z",
+  "dropoff": "2027-02-11T10:00:00Z",
+  "billingMode": "monthly",
+  "extraKm": 50,
+  "differentReturnLocation": true,
+  "paymentMethod": "pix"
+}
