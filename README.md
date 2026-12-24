@@ -51,7 +51,7 @@ npm run build
 
 Os testes cobrem 31 casos, incluindo datas inválidas, destinos desconhecidos, oferta inexistente, regra de confirmação, conflito de referência, cálculo de valores, roteamento com configuração ausente, integridade dos JSONs e execução dos códigos de ferramentas em uma VM JavaScript local. Os arquivos JSON são gerados pelo mesmo código testado em `src/domain.mjs`.
 
-**Validação realizada:** 31 testes locais passaram em Node.js 24.24.0. O GitHub Actions está configurado para Node.js 22 e 24; sua execução remota ainda não foi verificada.
+**Validação realizada:** 31 testes locais passaram em Node.js 24.24.0. A primeira execução do [GitHub Actions](https://github.com/fakenmh/rental-agent-orchestration-lab/actions/runs/51463827397) foi concluída com sucesso.
 
 ## Importação em n8n (ambiente descartável)
 
